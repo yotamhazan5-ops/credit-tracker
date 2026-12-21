@@ -22,6 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system
 .hero{padding-top:max(20px,calc(env(safe-area-inset-top) + 12px))}
 main.band{padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 24px))}
 html{background:var(--hero)}body{min-height:100vh}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--hero);z-index:20}
 .wrap{max-width:760px;margin:0 auto}
 .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 h1,h2{margin:0;line-height:1.1}
@@ -38,6 +39,11 @@ select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),
 input[type=date],input[type=month]{text-align:right}
 input::-webkit-date-and-time-value{text-align:right;margin:0}
 input::-webkit-datetime-edit{padding:0}
+.dw{position:relative;display:block;margin-top:4px}
+.dw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1;cursor:pointer}
+.fake{display:flex;align-items:center;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px;font-size:16px;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden}
+.fake.ph{color:var(--mute)}
+.dw:has(input:focus-visible) .fake{outline:3px solid var(--pink);outline-offset:2px}
 
 .hero{background:var(--hero);color:#dff1f7}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
@@ -120,9 +126,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
         </div>
         <div class="row3">
           <label>סוג חיוב<select id="n"></select></label>
-          <label>תאריך<input id="date" type="date" required></label>
+          <label>תאריך<span class="dw"><input id="date" type="date" required><span class="fake" id="dshow" aria-hidden="true"></span></span></label>
         </div>
-        <label id="ewrap" hidden>חיוב אחרון (לא חובה)<input id="end" type="month"></label>
+        <label id="ewrap" hidden>חיוב אחרון (לא חובה)<span class="dw"><input id="end" type="month"><span class="fake" id="eshow" aria-hidden="true"></span></span></label>
         <p class="prev" id="prev"></p>
         <div class="acts">
           <button class="pri" id="save" type="submit">הוסף</button>
@@ -218,7 +224,15 @@ function render(){
 /* form */
 $('#n').innerHTML='<option value="rec">חיוב קבוע (כל חודש)</option><option value="1" selected>תשלום אחד</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
 const isRec=()=>$('#n').value==='rec';
+function showDates(){
+  const d=$('#date').value,e=$('#end').value;
+  $('#dshow').textContent=d?(()=>{const x=pd(d);return x.getDate()+' ב'+MON[x.getMonth()]+' '+x.getFullYear()})():'בחרו תאריך';
+  $('#dshow').classList.toggle('ph',!d);
+  $('#eshow').textContent=e?MON[mIdx(e)%12]+' '+Math.floor(mIdx(e)/12):'בלי תאריך סיום';
+  $('#eshow').classList.toggle('ph',!e);
+}
 function preview(){
+  showDates();
   $('#ewrap').hidden=!isRec();
   const a=parseFloat($('#amount').value),n=+$('#n').value,d=$('#date').value;
   if(!d||!isFinite(a)){$('#prev').textContent=isRec()?'הסכום ייכנס לכל חיוב חודשי.':'';return}
@@ -228,7 +242,7 @@ function preview(){
     $('#prev').innerHTML=`${n} × <b class="num">${esc(money(per))}</b> · מ${MON[b.getMonth()]} ${b.getFullYear()} עד ${MON[e.getMonth()]} ${e.getFullYear()}`}
   else $('#prev').textContent='ייכנס לחיוב של 2 ב'+MON[b.getMonth()]+' '+b.getFullYear();
 }
-['#amount','#n','#date','#end'].forEach(s=>$(s).addEventListener('input',preview));
+['#amount','#n','#date','#end'].forEach(s=>{$(s).addEventListener('input',preview);$(s).addEventListener('change',preview)});
 function resetForm(){$('#f').reset();$('#date').value=ds(today());editing=null;$('#save').textContent='הוסף';$('#cancel').hidden=true;$('#fh').textContent='חיוב חדש';preview()}
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
