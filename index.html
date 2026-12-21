@@ -177,7 +177,7 @@ function lines(i){
     const b=billIdx(c.date);
     if(c.kind==='rec'){if(i>=b&&i<=lastIdx(c))out.push({c,amt:c.amount,label:'חיוב קבוע'});continue}
     const k=i-b,n=n0(c);
-    if(k>=0&&k<n)out.push({c,amt:part(c,k),label:n>1?'תשלום '+(k+1)+' מתוך '+n:'חיוב רגיל'});
+    if(k>=0&&k<n)out.push({c,amt:part(c,k),label:n>1?'תשלום '+(k+1)+' מתוך '+n:'תשלום אחד'});
   }
   return out.sort((a,b)=>(a.c.kind==='rec')!==(b.c.kind==='rec')?(a.c.kind==='rec'?-1:1):a.c.date<b.c.date?1:a.c.date>b.c.date?-1:(b.c.ts||0)-(a.c.ts||0));
 }
@@ -211,7 +211,7 @@ function render(){
 }
 
 /* form */
-$('#n').innerHTML='<option value="rec">חיוב קבוע (כל חודש)</option><option value="1" selected>תשלום 1 (חיוב רגיל)</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
+$('#n').innerHTML='<option value="rec">חיוב קבוע (כל חודש)</option><option value="1" selected>תשלום אחד</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
 const isRec=()=>$('#n').value==='rec';
 function preview(){
   $('#ewrap').hidden=!isRec();
