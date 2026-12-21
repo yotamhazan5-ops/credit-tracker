@@ -68,6 +68,9 @@ input::-webkit-datetime-edit{padding:0}
 form{display:grid;gap:12px;margin-top:14px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
 .row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:-2px}
+.sug button{min-height:40px;border-radius:999px;padding:0 14px;background:var(--soft);font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug button:hover{border-color:var(--pink)}
 .prev{font-size:15px;color:var(--mute);margin:0;min-height:1.5em}
 .prev b{color:var(--pink)}
 .acts{display:flex;gap:8px}
@@ -125,8 +128,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <form id="f" autocomplete="off">
         <div class="row">
           <label>סכום (₪)<input id="amount" type="number" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
-          <label>מה רכשתי<input id="what" required placeholder="למשל: קניות בסופר"></label>
+          <label>מה רכשתי<input id="what" required placeholder="למשל: קניות בסופר" autocomplete="off" autocorrect="off"></label>
         </div>
+        <div id="sug" class="sug" hidden aria-label="הצעות מרכישות קודמות"></div>
         <div class="row3">
           <label>סוג חיוב<select id="n"></select></label>
           <label>תאריך<span class="dw"><input id="date" type="date" required><span class="fake" id="dshow" aria-hidden="true"></span></span></label>
@@ -227,6 +231,25 @@ function render(){
 /* form */
 $('#n').innerHTML='<option value="rec">חיוב קבוע (כל חודש)</option><option value="1" selected>תשלום אחד</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
 const isRec=()=>$('#n').value==='rec';
+/* remembered names for "what did I buy" */
+const NK='cc-tracker-names';
+let names=(()=>{try{return JSON.parse(localStorage.getItem(NK))||{}}catch(e){return{}}})(); // name -> {n:count,t:last used}
+function remember(w){w=String(w||'').trim();if(!w)return;const o=names[w]||{n:0,t:0};names[w]={n:o.n+1,t:Date.now()};try{localStorage.setItem(NK,JSON.stringify(names))}catch(e){}}
+function allNames(){const m={};for(const c of charges){const w=String(c.merchant||'').trim();if(!w)continue;const o=m[w]||{n:0,t:0};m[w]={n:o.n+1,t:Math.max(o.t,c.ts||0)}}
+  for(const[w,v]of Object.entries(names)){const o=m[w]||{n:0,t:0};m[w]={n:Math.max(o.n,v.n),t:Math.max(o.t,v.t)}}return m}
+function suggest(){
+  const box=$('#sug'),q=$('#what').value.trim().toLowerCase(),m=allNames();
+  if(document.activeElement!==$('#what')){box.hidden=true;return}
+  const list=Object.entries(m).filter(([w])=>w.toLowerCase()!==q&&(!q||w.toLowerCase().includes(q)))
+    .sort((a,b)=>(q?(b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q)):0)||b[1].n-a[1].n||b[1].t-a[1].t).slice(0,6).map(x=>x[0]);
+  box.hidden=!list.length;
+  box.innerHTML=list.map(w=>`<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join('');
+}
+$('#what').addEventListener('input',suggest);$('#what').addEventListener('focus',suggest);
+$('#what').addEventListener('blur',()=>setTimeout(suggest,150));
+$('#sug').addEventListener('pointerdown',e=>{if(e.target.closest('[data-w]'))e.preventDefault()});
+$('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;$('#what').value=b.dataset.w;$('#sug').hidden=true;
+  if(!$('#amount').value)$('#amount').focus();else $('#what').blur()});
 function showDates(){
   const d=$('#date').value,e=$('#end').value;
   $('#dshow').textContent=d?(()=>{const x=pd(d);return x.getDate()+' ב'+MON[x.getMonth()]+' '+x.getFullYear()})():'בחרו תאריך';
@@ -256,7 +279,7 @@ $('#f').addEventListener('submit',async e=>{
   if(!c.date||!isFinite(c.amount)||!c.merchant)return;
   charges=old?charges.map(x=>x.id===c.id?c:x):[...charges,c];
   view=rec?Math.max(billIdx(c.date),nextIdx()):Math.max(billIdx(c.date),Math.min(nextIdx(),billIdx(c.date)+n0(c)-1));
-  resetForm();render();
+  remember(c.merchant);resetForm();render();
   await store.save(c);
   toast(old?'החיוב עודכן':'נוסף: '+c.merchant+' · '+money(c.amount));
 });
