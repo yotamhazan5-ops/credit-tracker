@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מעקב חיובי אשראי</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="חיובי אשראי">
+<meta name="theme-color" content="#06222e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#ffffff,#0b3040);--line:light-dark(#b8dae5,#1d4b5d);--mute:light-dark(#3b5d6a,#97bfcc);--pink:#ff2e7e;--hero:light-dark(#06222e,#031820);--soft:light-dark(#eef8fb,#0f3a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+.band{padding:clamp(20px,4vw,40px) max(16px,5vw,env(safe-area-inset-right)) clamp(20px,4vw,40px) max(16px,5vw,env(safe-area-inset-left))}
+.hero{padding-top:max(20px,calc(env(safe-area-inset-top) + 12px))}
+main.band{padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 24px))}
+html{background:var(--hero)}body{min-height:100vh}
+.wrap{max-width:760px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+h1,h2{margin:0;line-height:1.1}
+h2{font-size:20px;font-weight:800}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 12px;color:var(--ink)}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label>input,label>select{margin-top:4px}
+
+.hero{background:var(--hero);color:#dff1f7}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:19px;font-weight:700}
+.sync{font-size:14px;color:#9cc6d3}
+.status{color:#9cc6d3;font-size:16px}
+.big{font-size:clamp(48px,11vw,84px);font-weight:700;line-height:1.05;color:#fff;letter-spacing:-1px;margin:4px 0}
+.big small{font-size:.45em;color:#9cc6d3;font-weight:500}
+.when{font-size:clamp(19px,2.6vw,24px);font-weight:700}
+.sub{color:#c4e2ec;font-size:15px;margin-top:6px}
+.months{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:24px;padding-bottom:6px;scrollbar-width:thin}
+.mo{flex:none;scroll-snap-align:start;display:grid;gap:2px;text-align:center;min-width:86px;padding:10px 8px;border-radius:12px;background:transparent;border:1px solid #2c5f72;color:#dff1f7}
+.mo .m{font-size:14px;color:#9cc6d3}
+.mo .v{font-size:15px;font-weight:700}
+.mo.next{border-color:#dff1f7}
+.mo.sel{background:var(--pink);border-color:var(--pink)}
+.mo.sel .m{color:#fff}
+.mo.past{opacity:.7}
+
+.card{background:var(--panel);border-radius:16px;padding:clamp(16px,3vw,24px);border:1px solid var(--line)}
+.stackv{display:grid;gap:20px}
+form{display:grid;gap:12px;margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.prev{font-size:15px;color:var(--mute);margin:0;min-height:1.5em}
+.prev b{color:var(--pink)}
+.acts{display:flex;gap:8px}
+.acts .pri{flex:1}
+
+.lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.meta{font-size:14px;color:var(--mute)}
+#list{list-style:none;margin:10px 0 0;padding:0}
+#list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#list li:last-child{border-bottom:0}
+.dt{font-size:13px;color:var(--mute);width:3em;text-align:center;line-height:1.2}
+.dt b{display:block;font-size:19px;color:var(--ink);}
+.what{font-weight:500;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;border-radius:999px;padding:0 8px;border:1px solid var(--pink);color:var(--pink);margin-inline-start:6px}
+.amt{font-weight:700;font-size:17px;text-align:end;white-space:nowrap}
+.amt.neg{color:#1a9a6c}
+.ib{grid-column:2/-1;display:flex;gap:4px;justify-content:flex-end;margin-top:-6px}
+.ib button{min-height:36px;padding:0 10px;border:0;background:none;color:var(--mute);font-size:14px}
+.ib button:hover{color:var(--pink)}
+.tot{display:flex;justify-content:space-between;border-top:2px solid var(--ink);margin-top:4px;padding-top:12px;font-weight:700;font-size:18px}
+.empty{padding:26px 8px;text-align:center;color:var(--mute);display:block!important}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.note{font-size:14px;color:var(--mute);margin:0;text-align:center}
+#toast{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:12px;box-shadow:0 6px 24px #0004;z-index:9;max-width:calc(100vw - 32px)}
+#toast.on{display:flex}
+#toast button{background:transparent;color:var(--pink);border:0;font-weight:700}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="hero band">
+  <div class="wrap">
+    <div class="top">
+      <h1>מעקב חיובי אשראי</h1>
+      <span class="sync" id="sync">טוען…</span>
+    </div>
+    <div class="status" id="status">החיוב הבא</div>
+    <div class="big num" id="total">₪0</div>
+    <div class="when" id="when">—</div>
+    <div class="sub" id="sub"></div>
+    <div class="months" id="months" aria-label="בחירת חודש חיוב"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap stackv">
+    <section class="card" aria-labelledby="fh">
+      <h2 id="fh">חיוב חדש</h2>
+      <form id="f" autocomplete="off">
+        <div class="row">
+          <label>סכום (₪)<input id="amount" type="number" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
+          <label>מה רכשתי<input id="what" required placeholder="למשל: קניות בסופר"></label>
+        </div>
+        <div class="row3">
+          <label>תשלומים<select id="n"></select></label>
+          <label>תאריך<input id="date" type="date" required></label>
+        </div>
+        <p class="prev" id="prev"></p>
+        <div class="acts">
+          <button class="pri" id="save" type="submit">הוסף</button>
+          <button id="cancel" type="button" hidden>ביטול</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="lh">
+      <div class="lh">
+        <h2 id="lh">פירוט החיוב</h2>
+        <span class="meta" id="range"></span>
+      </div>
+      <ul id="list"></ul>
+      <div class="tot" id="tot" hidden><span>סה״כ לחיוב</span><span class="num" id="totv"></span></div>
+    </section>
+    <p class="note">מחזור החיוב נסגר בסוף כל חודש, והחיוב יורד ב-2 לחודש שאחריו.</p>
+    <details class="card" id="bk">
+      <summary>גיבוי והעברת נתונים</summary>
+      <p class="meta">הנתונים שמורים בטלפון הזה. כדי לשמור עותק, העתיקו את הגיבוי ושמרו אותו בפתקים. כדי לשחזר או להעביר נתונים מהגרסה ב-Claude, הדביקו כאן טקסט גיבוי.</p>
+      <div class="acts"><button type="button" id="bcopy">העתק גיבוי</button></div>
+      <label style="margin-top:12px">הדבקת גיבוי<textarea id="bin" rows="3" style="width:100%;min-height:80px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);margin-top:4px"></textarea></label>
+      <div class="acts" style="margin-top:8px"><button type="button" id="bload">טען גיבוי (מוסיף, לא מוחק)</button></div>
+    </details>
+  </div>
+</main>
+
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">בטל</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const money=(n,d=2)=>'₪'+Number(n).toLocaleString('he-IL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const BILL_DAY=2;
+
+let charges=[], view=null, editing=null, store=null, lastDel=null;
+
+/* dates: billing month index = month after the purchase month */
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const billIdx=s=>{const d=pd(s);return d.getFullYear()*12+d.getMonth()+1};
+const billDate=i=>new Date(Math.floor(i/12),i%12,BILL_DAY);
+const nextIdx=()=>{const t=today();let i=t.getFullYear()*12+t.getMonth();return t>billDate(i)?i+1:i};
+const n0=c=>c.kind==='inst'&&c.n>1?c.n:1;
+
+function part(c,k){const n=n0(c);if(n===1)return c.amount;const per=Math.floor(c.amount/n*100)/100;return k===0?Math.round((c.amount-per*(n-1))*100)/100:per}
+function lines(i){
+  const out=[];
+  for(const c of charges){
+    if(!c.date||!isFinite(c.amount))continue;
+    const b=billIdx(c.date);
+    if(c.kind==='rec'){if(i>=b&&(!c.end||i<=billIdx(c.end)))out.push({c,amt:c.amount,label:'הוראת קבע'});continue}
+    const k=i-b,n=n0(c);
+    if(k>=0&&k<n)out.push({c,amt:part(c,k),label:n>1?'תשלום '+(k+1)+' מתוך '+n:''});
+  }
+  return out.sort((a,b)=>a.c.date<b.c.date?1:a.c.date>b.c.date?-1:(b.c.ts||0)-(a.c.ts||0));
+}
+const sum=a=>Math.round(a.reduce((s,l)=>s+l.amt,0)*100)/100;
+
+function render(){
+  const nx=nextIdx(); if(view==null)view=nx;
+  const L=lines(view),tot=sum(L),bd=billDate(view),days=Math.round((bd-today())/864e5);
+  $('#status').textContent=view===nx?(days===0?'החיוב הבא · היום':'החיוב הבא · בעוד '+days+' ימים'):view<nx?'חיוב שכבר ירד':'חיוב עתידי';
+  $('#total').innerHTML=esc(money(tot)).replace(/(\.\d\d)$/,'<small>$1</small>');
+  $('#when').textContent=(view<nx?'ירד ב-':'יירד ב-')+BILL_DAY+' ב'+MON[bd.getMonth()]+' '+bd.getFullYear();
+  const inst=L.filter(l=>l.label&&l.c.kind!=='rec').reduce((s,l)=>s+l.amt,0);
+  $('#sub').textContent=L.length?L.length+' חיובים'+(inst?' · מתוכם '+money(inst,0)+' תשלומים':''):'אין חיובים בחודש הזה';
+  const pm=(view-1)%12,py=Math.floor((view-1)/12);
+  $('#range').textContent='רכישות '+MON[pm]+' '+py;
+  // months strip: 2 back, 9 ahead, always including the viewed one
+  let f=Math.min(nx-2,view),t=Math.max(nx+9,view);
+  const ms=[];for(let i=f;i<=t;i++)ms.push(i);
+  const strip=$('#months');
+  strip.innerHTML=ms.map(i=>{const d=billDate(i),v=sum(lines(i));return `<button type="button" class="mo${i===nx?' next':''}${i===view?' sel':''}${i<nx?' past':''}" data-i="${i}" aria-pressed="${i===view}"><span class="m">${MON[d.getMonth()]}${d.getMonth()===0||i===f?' '+String(d.getFullYear()).slice(2):''}</span><span class="v num">${esc(money(v,0))}</span></button>`}).join('');
+  {const sel=strip.querySelector('.sel');if(sel){const r=sel.getBoundingClientRect(),sr=strip.getBoundingClientRect();strip.scrollLeft+=(r.left+r.width/2)-(sr.left+sr.width/2)}}
+  // list
+  const ul=$('#list');
+  if(!L.length){ul.innerHTML=`<li class="empty"><b>${charges.length?'אין חיובים בחודש הזה':'עוד לא נרשמו חיובים'}</b>${charges.length?'':'כתבו סכום ומה רכשתם, והסכום לחיוב יתעדכן מיד.'}</li>`;$('#tot').hidden=true}
+  else{ul.innerHTML=L.map(({c,amt,label})=>{const d=pd(c.date);return `<li>
+    <span class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()].slice(0,3)}׳</span>
+    <span><span class="what">${esc(c.merchant)}</span>${label?`<span class="tag">${esc(label)}</span>`:''}${n0(c)>1?`<br><span class="meta">סה״כ ${esc(money(c.amount))}</span>`:''}</span>
+    <span class="amt num${amt<0?' neg':''}">${esc(money(amt))}</span>
+    <span class="ib"><button type="button" data-e="${esc(c.id)}">עריכה</button><button type="button" data-d="${esc(c.id)}">מחיקה</button></span></li>`}).join('');
+    $('#tot').hidden=false;$('#totv').textContent=money(tot)}
+}
+
+/* form */
+$('#n').innerHTML=Array.from({length:36},(_,i)=>`<option value="${i+1}">${i?(i+1)+' תשלומים':'תשלום אחד'}</option>`).join('');
+function preview(){
+  const a=parseFloat($('#amount').value),n=+$('#n').value,d=$('#date').value;
+  if(!d||!isFinite(a)){$('#prev').textContent='';return}
+  const b=billDate(billIdx(d));
+  if(n>1){const per=Math.floor(a/n*100)/100,e=billDate(billIdx(d)+n-1);
+    $('#prev').innerHTML=`${n} × <b class="num">${esc(money(per))}</b> · מ${MON[b.getMonth()]} ${b.getFullYear()} עד ${MON[e.getMonth()]} ${e.getFullYear()}`}
+  else $('#prev').textContent='ייכנס לחיוב של 2 ב'+MON[b.getMonth()]+' '+b.getFullYear();
+}
+['#amount','#n','#date'].forEach(s=>$(s).addEventListener('input',preview));
+function resetForm(){$('#f').reset();$('#date').value=ds(today());editing=null;$('#save').textContent='הוסף';$('#cancel').hidden=true;$('#fh').textContent='חיוב חדש';preview()}
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const n=+$('#n').value,old=editing&&charges.find(x=>x.id===editing);
+  const c={...(old||{}),id:editing||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),date:$('#date').value,amount:Math.round(parseFloat($('#amount').value)*100)/100,merchant:$('#what').value.trim(),ts:old?.ts||Date.now()};
+  if(!old||old.kind!=='rec'){c.kind=n>1?'inst':'one';c.n=n}
+  if(!c.date||!isFinite(c.amount)||!c.merchant)return;
+  charges=old?charges.map(x=>x.id===c.id?c:x):[...charges,c];
+  view=Math.max(billIdx(c.date),Math.min(nextIdx(),billIdx(c.date)+n0(c)-1));
+  resetForm();render();
+  await store.save(c);
+  toast(old?'החיוב עודכן':'נוסף: '+c.merchant+' · '+money(c.amount));
+});
+$('#cancel').addEventListener('click',resetForm);
+$('#list').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');
+  if(ed){const c=charges.find(x=>x.id===ed.dataset.e);if(!c)return;editing=c.id;
+    $('#amount').value=c.amount;$('#what').value=c.merchant;$('#date').value=c.date;$('#n').value=n0(c);$('#n').disabled=c.kind==='rec';
+    $('#save').textContent='שמור שינויים';$('#cancel').hidden=false;$('#fh').textContent='עריכת חיוב';preview();
+    $('#fh').scrollIntoView({behavior:'smooth',block:'start'});$('#amount').focus({preventScroll:true})}
+  if(dl){const c=charges.find(x=>x.id===dl.dataset.d);if(!c)return;lastDel=c;charges=charges.filter(x=>x.id!==c.id);if(editing===c.id)resetForm();render();
+    await store.del(c.id);toast('נמחק: '+c.merchant,true)}
+});
+$('#cancel').addEventListener('click',()=>{$('#n').disabled=false});
+$('#f').addEventListener('reset',()=>{$('#n').disabled=false});
+let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#undo').hidden=!undo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:2500)}
+$('#undo').addEventListener('click',async()=>{if(!lastDel)return;const c=lastDel;lastDel=null;charges.push(c);render();$('#toast').classList.remove('on');await store.save(c)});
+$('#months').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){view=+b.dataset.i;render()}});
+
+/* storage: on this phone (localStorage), asked to be kept permanently */
+const LK='cc-tracker-charges';
+const lget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=()=>{try{localStorage.setItem(LK,JSON.stringify(charges));return true}catch(e){toast('השמירה נכשלה, הזיכרון בטלפון מלא?');return false}};
+store={save:async()=>save(),del:async()=>save()};
+navigator.storage?.persist?.().catch(()=>{});
+charges=lget(LK,[]);
+resetForm();render();
+$('#sync').textContent='';
+addEventListener('pageshow',e=>{if(e.persisted){view=null;render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')render()});
+
+/* backup */
+$('#bcopy').addEventListener('click',async()=>{const t='CCT1'+JSON.stringify(charges);try{await navigator.clipboard.writeText(t);toast('הגיבוי הועתק · '+charges.length+' חיובים')}catch(e){$('#bin').value=t;$('#bin').select();toast('סמנו והעתיקו את הטקסט')}});
+$('#bload').addEventListener('click',()=>{
+  let t=$('#bin').value.trim().replace(/^CCT1/,'');let arr;try{arr=JSON.parse(t)}catch(e){toast('הטקסט לא נראה כמו גיבוי');return}
+  if(!Array.isArray(arr)){toast('הטקסט לא נראה כמו גיבוי');return}
+  const m=new Map(charges.map(c=>[c.id,c]));let k=0;
+  for(const c of arr){if(c&&c.id&&c.date&&isFinite(c.amount)&&c.merchant){if(!m.has(c.id))k++;m.set(String(c.id),{...c,id:String(c.id),merchant:String(c.merchant)})}}
+  charges=[...m.values()];save();$('#bin').value='';view=null;render();toast('נטענו '+k+' חיובים חדשים');
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
