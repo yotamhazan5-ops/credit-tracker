@@ -247,7 +247,7 @@ function suggest(){
     .sort((a,b)=>b[1].n-a[1].n||b[1].t-a[1].t||a[0].localeCompare(b[0],'he'));
   const show=list.length&&!(list.length===1&&list[0][0].toLowerCase()===q);
   box.hidden=!show;$('#what').setAttribute('aria-expanded',show?'true':'false');
-  box.innerHTML=list.map(([w,v])=>`<button type="button" role="option" data-w="${esc(w)}">${esc(w)}${v.n>1?`<span class="cnt">${v.n} פעמים</span>`:''}</button>`).join('');
+  box.innerHTML=list.map(([w])=>`<button type="button" role="option" data-w="${esc(w)}">${esc(w)}</button>`).join('');
   box.scrollTop=0;
 }
 $('#what').addEventListener('input',suggest);$('#what').addEventListener('focus',suggest);
