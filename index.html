@@ -81,9 +81,12 @@ form{display:grid;gap:12px;margin-top:14px}
 .dt{font-size:13px;color:var(--mute);width:3em;text-align:center;line-height:1.2}
 .dt b{display:block;font-size:19px;color:var(--ink);}
 .what{font-weight:500;overflow-wrap:anywhere}
-.tag{display:inline-block;font-size:13px;font-weight:500;border-radius:999px;padding:0 8px;margin-inline-start:6px;white-space:nowrap}
+.what{display:block}
+.tl{display:block;margin:4px 0 2px}
+.tag{display:inline-block;font-size:13px;font-weight:500;border-radius:999px;padding:1px 10px;white-space:nowrap}
 .tag.rec{background:#e0244a;color:#fff}
 .tag.reg{background:#14875c;color:#fff}
+.tag.ins{background:#2563d9;color:#fff}
 .amt{font-weight:700;font-size:17px;text-align:end;white-space:nowrap}
 .amt.neg{color:#1a9a6c}
 .ib{grid-column:2/-1;display:flex;gap:4px;justify-content:flex-end;margin-top:-6px}
@@ -215,7 +218,7 @@ function render(){
   if(!L.length){ul.innerHTML=`<li class="empty"><b>${charges.length?'אין חיובים בחודש הזה':'עוד לא נרשמו חיובים'}</b>${charges.length?'':'כתבו סכום ומה רכשתם, והסכום לחיוב יתעדכן מיד.'}</li>`;$('#tot').hidden=true}
   else{ul.innerHTML=L.map(({c,amt,label})=>{const d=pd(c.date);return `<li>
     <span class="dt">${c.kind==='rec'?'<b>↻</b>כל חודש':`<b>${d.getDate()}</b>${MON[d.getMonth()].slice(0,3)}׳`}</span>
-    <span><span class="what">${esc(c.merchant)}</span><span class="tag ${c.kind==='rec'?'rec':'reg'}">${esc(label)}</span>${n0(c)>1?`<br><span class="meta">סה״כ ${esc(money(c.amount))}</span>`:''}${c.kind==='rec'?`<br><span class="meta">${isFinite(lastIdx(c))?'אחרון ב'+MON[lastIdx(c)%12]+' '+Math.floor(lastIdx(c)/12):'ללא תאריך סיום'}</span>`:''}</span>
+    <span><span class="what">${esc(c.merchant)}</span><span class="tl"><span class="tag ${c.kind==='rec'?'rec':n0(c)>1?'ins':'reg'}">${esc(label)}</span></span>${n0(c)>1?`<span class="meta" style="display:block">סה״כ ${esc(money(c.amount))}</span>`:''}${c.kind==='rec'?`<span class="meta" style="display:block">${isFinite(lastIdx(c))?'אחרון ב'+MON[lastIdx(c)%12]+' '+Math.floor(lastIdx(c)/12):'ללא תאריך סיום'}</span>`:''}</span>
     <span class="amt num${amt<0?' neg':''}">${esc(money(amt))}</span>
     <span class="ib">${c.kind==='rec'&&lastIdx(c)>view?`<button type="button" data-s="${esc(c.id)}">הפסק</button>`:''}<button type="button" data-e="${esc(c.id)}">עריכה</button><button type="button" data-d="${esc(c.id)}">מחיקה</button></span></li>`}).join('');
     $('#tot').hidden=false;$('#totv').textContent=money(tot)}
