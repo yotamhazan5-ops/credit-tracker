@@ -112,9 +112,10 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
           <label>מה רכשתי<input id="what" required placeholder="למשל: קניות בסופר"></label>
         </div>
         <div class="row3">
-          <label>תשלומים<select id="n"></select></label>
+          <label>סוג חיוב<select id="n"></select></label>
           <label>תאריך<input id="date" type="date" required></label>
         </div>
+        <label id="ewrap" hidden>חיוב אחרון (לא חובה)<input id="end" type="month"></label>
         <p class="prev" id="prev"></p>
         <div class="acts">
           <button class="pri" id="save" type="submit">הוסף</button>
@@ -162,6 +163,9 @@ const billIdx=s=>{const d=pd(s);return d.getFullYear()*12+d.getMonth()+1};
 const billDate=i=>new Date(Math.floor(i/12),i%12,BILL_DAY);
 const nextIdx=()=>{const t=today();let i=t.getFullYear()*12+t.getMonth();return t>billDate(i)?i+1:i};
 const n0=c=>c.kind==='inst'&&c.n>1?c.n:1;
+const mIdx=s=>{const[y,m]=String(s).split('-').map(Number);return y*12+m-1};
+const mStr=i=>Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0');
+const lastIdx=c=>c.endBill?mIdx(c.endBill):c.end?billIdx(c.end):Infinity;
 
 function part(c,k){const n=n0(c);if(n===1)return c.amount;const per=Math.floor(c.amount/n*100)/100;return k===0?Math.round((c.amount-per*(n-1))*100)/100:per}
 function lines(i){
@@ -169,11 +173,11 @@ function lines(i){
   for(const c of charges){
     if(!c.date||!isFinite(c.amount))continue;
     const b=billIdx(c.date);
-    if(c.kind==='rec'){if(i>=b&&(!c.end||i<=billIdx(c.end)))out.push({c,amt:c.amount,label:'הוראת קבע'});continue}
+    if(c.kind==='rec'){if(i>=b&&i<=lastIdx(c))out.push({c,amt:c.amount,label:'חיוב קבוע'});continue}
     const k=i-b,n=n0(c);
     if(k>=0&&k<n)out.push({c,amt:part(c,k),label:n>1?'תשלום '+(k+1)+' מתוך '+n:''});
   }
-  return out.sort((a,b)=>a.c.date<b.c.date?1:a.c.date>b.c.date?-1:(b.c.ts||0)-(a.c.ts||0));
+  return out.sort((a,b)=>(a.c.kind==='rec')!==(b.c.kind==='rec')?(a.c.kind==='rec'?-1:1):a.c.date<b.c.date?1:a.c.date>b.c.date?-1:(b.c.ts||0)-(a.c.ts||0));
 }
 const sum=a=>Math.round(a.reduce((s,l)=>s+l.amt,0)*100)/100;
 
@@ -183,8 +187,8 @@ function render(){
   $('#status').textContent=view===nx?(days===0?'החיוב הבא · היום':'החיוב הבא · בעוד '+days+' ימים'):view<nx?'חיוב שכבר ירד':'חיוב עתידי';
   $('#total').innerHTML=esc(money(tot)).replace(/(\.\d\d)$/,'<small>$1</small>');
   $('#when').textContent=(view<nx?'ירד ב-':'יירד ב-')+BILL_DAY+' ב'+MON[bd.getMonth()]+' '+bd.getFullYear();
-  const inst=L.filter(l=>l.label&&l.c.kind!=='rec').reduce((s,l)=>s+l.amt,0);
-  $('#sub').textContent=L.length?L.length+' חיובים'+(inst?' · מתוכם '+money(inst,0)+' תשלומים':''):'אין חיובים בחודש הזה';
+  const inst=L.filter(l=>l.c.kind==='inst').reduce((s,l)=>s+l.amt,0),rec=L.filter(l=>l.c.kind==='rec').reduce((s,l)=>s+l.amt,0);
+  $('#sub').textContent=L.length?L.length+' חיובים'+(inst?' · '+money(inst,0)+' תשלומים':'')+(rec?' · '+money(rec,0)+' קבועים':''):'אין חיובים בחודש הזה';
   const pm=(view-1)%12,py=Math.floor((view-1)/12);
   $('#range').textContent='רכישות '+MON[pm]+' '+py;
   // months strip: 2 back, 9 ahead, always including the viewed one
@@ -197,51 +201,58 @@ function render(){
   const ul=$('#list');
   if(!L.length){ul.innerHTML=`<li class="empty"><b>${charges.length?'אין חיובים בחודש הזה':'עוד לא נרשמו חיובים'}</b>${charges.length?'':'כתבו סכום ומה רכשתם, והסכום לחיוב יתעדכן מיד.'}</li>`;$('#tot').hidden=true}
   else{ul.innerHTML=L.map(({c,amt,label})=>{const d=pd(c.date);return `<li>
-    <span class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()].slice(0,3)}׳</span>
-    <span><span class="what">${esc(c.merchant)}</span>${label?`<span class="tag">${esc(label)}</span>`:''}${n0(c)>1?`<br><span class="meta">סה״כ ${esc(money(c.amount))}</span>`:''}</span>
+    <span class="dt">${c.kind==='rec'?'<b>↻</b>כל חודש':`<b>${d.getDate()}</b>${MON[d.getMonth()].slice(0,3)}׳`}</span>
+    <span><span class="what">${esc(c.merchant)}</span>${label?`<span class="tag">${esc(label)}</span>`:''}${n0(c)>1?`<br><span class="meta">סה״כ ${esc(money(c.amount))}</span>`:''}${c.kind==='rec'?`<br><span class="meta">${isFinite(lastIdx(c))?'אחרון ב'+MON[lastIdx(c)%12]+' '+Math.floor(lastIdx(c)/12):'ללא תאריך סיום'}</span>`:''}</span>
     <span class="amt num${amt<0?' neg':''}">${esc(money(amt))}</span>
-    <span class="ib"><button type="button" data-e="${esc(c.id)}">עריכה</button><button type="button" data-d="${esc(c.id)}">מחיקה</button></span></li>`}).join('');
+    <span class="ib">${c.kind==='rec'&&lastIdx(c)>view?`<button type="button" data-s="${esc(c.id)}">הפסק</button>`:''}<button type="button" data-e="${esc(c.id)}">עריכה</button><button type="button" data-d="${esc(c.id)}">מחיקה</button></span></li>`}).join('');
     $('#tot').hidden=false;$('#totv').textContent=money(tot)}
 }
 
 /* form */
-$('#n').innerHTML=Array.from({length:36},(_,i)=>`<option value="${i+1}">${i?(i+1)+' תשלומים':'תשלום אחד'}</option>`).join('');
+$('#n').innerHTML='<option value="1">חיוב רגיל</option><option value="rec">חיוב קבוע כל חודש</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
+const isRec=()=>$('#n').value==='rec';
 function preview(){
+  $('#ewrap').hidden=!isRec();
   const a=parseFloat($('#amount').value),n=+$('#n').value,d=$('#date').value;
-  if(!d||!isFinite(a)){$('#prev').textContent='';return}
+  if(!d||!isFinite(a)){$('#prev').textContent=isRec()?'הסכום ייכנס לכל חיוב חודשי.':'';return}
   const b=billDate(billIdx(d));
+  if(isRec()){$('#prev').innerHTML=`<b class="num">${esc(money(a))}</b> בכל חודש · החל מ-2 ב${MON[b.getMonth()]} ${b.getFullYear()}`;return}
   if(n>1){const per=Math.floor(a/n*100)/100,e=billDate(billIdx(d)+n-1);
     $('#prev').innerHTML=`${n} × <b class="num">${esc(money(per))}</b> · מ${MON[b.getMonth()]} ${b.getFullYear()} עד ${MON[e.getMonth()]} ${e.getFullYear()}`}
   else $('#prev').textContent='ייכנס לחיוב של 2 ב'+MON[b.getMonth()]+' '+b.getFullYear();
 }
-['#amount','#n','#date'].forEach(s=>$(s).addEventListener('input',preview));
+['#amount','#n','#date','#end'].forEach(s=>$(s).addEventListener('input',preview));
 function resetForm(){$('#f').reset();$('#date').value=ds(today());editing=null;$('#save').textContent='הוסף';$('#cancel').hidden=true;$('#fh').textContent='חיוב חדש';preview()}
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const n=+$('#n').value,old=editing&&charges.find(x=>x.id===editing);
+  const rec=isRec(),n=rec?1:+$('#n').value,old=editing&&charges.find(x=>x.id===editing);
   const c={...(old||{}),id:editing||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),date:$('#date').value,amount:Math.round(parseFloat($('#amount').value)*100)/100,merchant:$('#what').value.trim(),ts:old?.ts||Date.now()};
-  if(!old||old.kind!=='rec'){c.kind=n>1?'inst':'one';c.n=n}
+  if(rec){c.kind='rec';c.n=1;delete c.end;c.endBill=$('#end').value||'';if(!c.endBill)delete c.endBill}
+  else{c.kind=n>1?'inst':'one';c.n=n;delete c.end;delete c.endBill}
   if(!c.date||!isFinite(c.amount)||!c.merchant)return;
   charges=old?charges.map(x=>x.id===c.id?c:x):[...charges,c];
-  view=Math.max(billIdx(c.date),Math.min(nextIdx(),billIdx(c.date)+n0(c)-1));
+  view=rec?Math.max(billIdx(c.date),nextIdx()):Math.max(billIdx(c.date),Math.min(nextIdx(),billIdx(c.date)+n0(c)-1));
   resetForm();render();
   await store.save(c);
   toast(old?'החיוב עודכן':'נוסף: '+c.merchant+' · '+money(c.amount));
 });
 $('#cancel').addEventListener('click',resetForm);
 $('#list').addEventListener('click',async e=>{
-  const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');
+  const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-d]'),st=e.target.closest('[data-s]');
+  if(st){const c=charges.find(x=>x.id===st.dataset.s);if(!c)return;const prev={...c};const u={...c,endBill:mStr(view)};delete u.end;
+    charges=charges.map(x=>x.id===c.id?u:x);render();await store.save(u);lastDel=null;undoFn=async()=>{charges=charges.map(x=>x.id===c.id?prev:x);render();await store.save(prev)};
+    const m=billDate(view);toast(c.merchant+': חיוב אחרון ב'+MON[m.getMonth()],true);return}
   if(ed){const c=charges.find(x=>x.id===ed.dataset.e);if(!c)return;editing=c.id;
-    $('#amount').value=c.amount;$('#what').value=c.merchant;$('#date').value=c.date;$('#n').value=n0(c);$('#n').disabled=c.kind==='rec';
+    $('#amount').value=c.amount;$('#what').value=c.merchant;$('#date').value=c.date;$('#n').value=c.kind==='rec'?'rec':String(n0(c));$('#end').value=c.kind==='rec'&&isFinite(lastIdx(c))?mStr(lastIdx(c)):'';
     $('#save').textContent='שמור שינויים';$('#cancel').hidden=false;$('#fh').textContent='עריכת חיוב';preview();
     $('#fh').scrollIntoView({behavior:'smooth',block:'start'});$('#amount').focus({preventScroll:true})}
-  if(dl){const c=charges.find(x=>x.id===dl.dataset.d);if(!c)return;lastDel=c;charges=charges.filter(x=>x.id!==c.id);if(editing===c.id)resetForm();render();
+  if(dl){const c=charges.find(x=>x.id===dl.dataset.d);if(!c)return;lastDel=c;undoFn=null;charges=charges.filter(x=>x.id!==c.id);if(editing===c.id)resetForm();render();
     await store.del(c.id);toast('נמחק: '+c.merchant,true)}
 });
-$('#cancel').addEventListener('click',()=>{$('#n').disabled=false});
-$('#f').addEventListener('reset',()=>{$('#n').disabled=false});
+$('#f').addEventListener('reset',()=>setTimeout(preview));
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#undo').hidden=!undo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:2500)}
-$('#undo').addEventListener('click',async()=>{if(!lastDel)return;const c=lastDel;lastDel=null;charges.push(c);render();$('#toast').classList.remove('on');await store.save(c)});
+let undoFn=null;
+$('#undo').addEventListener('click',async()=>{if(undoFn){const f=undoFn;undoFn=null;$('#toast').classList.remove('on');await f();return}if(!lastDel)return;const c=lastDel;lastDel=null;charges.push(c);render();$('#toast').classList.remove('on');await store.save(c)});
 $('#months').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){view=+b.dataset.i;render()}});
 
 /* storage: on this phone (localStorage), asked to be kept permanently */
