@@ -70,7 +70,9 @@ form{display:grid;gap:12px;margin-top:14px}
 .dt{font-size:13px;color:var(--mute);width:3em;text-align:center;line-height:1.2}
 .dt b{display:block;font-size:19px;color:var(--ink);}
 .what{font-weight:500;overflow-wrap:anywhere}
-.tag{display:inline-block;font-size:13px;border-radius:999px;padding:0 8px;border:1px solid var(--pink);color:var(--pink);margin-inline-start:6px}
+.tag{display:inline-block;font-size:13px;font-weight:500;border-radius:999px;padding:0 8px;margin-inline-start:6px;white-space:nowrap}
+.tag.rec{background:#e0244a;color:#fff}
+.tag.reg{background:#14875c;color:#fff}
 .amt{font-weight:700;font-size:17px;text-align:end;white-space:nowrap}
 .amt.neg{color:#1a9a6c}
 .ib{grid-column:2/-1;display:flex;gap:4px;justify-content:flex-end;margin-top:-6px}
@@ -135,7 +137,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <p class="note">מחזור החיוב נסגר בסוף כל חודש, והחיוב יורד ב-2 לחודש שאחריו.</p>
     <details class="card" id="bk">
       <summary>גיבוי והעברת נתונים</summary>
-      <p class="meta">הנתונים שמורים בטלפון הזה. כדי לשמור עותק, העתיקו את הגיבוי ושמרו אותו בפתקים. כדי לשחזר או להעביר נתונים מהגרסה ב-Claude, הדביקו כאן טקסט גיבוי.</p>
+      <p class="meta">החיובים שמורים רק בטלפון הזה. "העתק גיבוי" מעתיק את כל החיובים כטקסט אחד: הדביקו אותו בפתק באפליקציית הפתקים ושמרו. אם תחליפו טלפון או תמחקו את האפליקציה, הדביקו את הטקסט הזה בתיבה למטה ולחצו "טען גיבוי", וכל החיובים יחזרו.</p>
       <div class="acts"><button type="button" id="bcopy">העתק גיבוי</button></div>
       <label style="margin-top:12px">הדבקת גיבוי<textarea id="bin" rows="3" style="width:100%;min-height:80px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);margin-top:4px"></textarea></label>
       <div class="acts" style="margin-top:8px"><button type="button" id="bload">טען גיבוי (מוסיף, לא מוחק)</button></div>
@@ -175,7 +177,7 @@ function lines(i){
     const b=billIdx(c.date);
     if(c.kind==='rec'){if(i>=b&&i<=lastIdx(c))out.push({c,amt:c.amount,label:'חיוב קבוע'});continue}
     const k=i-b,n=n0(c);
-    if(k>=0&&k<n)out.push({c,amt:part(c,k),label:n>1?'תשלום '+(k+1)+' מתוך '+n:''});
+    if(k>=0&&k<n)out.push({c,amt:part(c,k),label:n>1?'תשלום '+(k+1)+' מתוך '+n:'חיוב רגיל'});
   }
   return out.sort((a,b)=>(a.c.kind==='rec')!==(b.c.kind==='rec')?(a.c.kind==='rec'?-1:1):a.c.date<b.c.date?1:a.c.date>b.c.date?-1:(b.c.ts||0)-(a.c.ts||0));
 }
@@ -202,14 +204,14 @@ function render(){
   if(!L.length){ul.innerHTML=`<li class="empty"><b>${charges.length?'אין חיובים בחודש הזה':'עוד לא נרשמו חיובים'}</b>${charges.length?'':'כתבו סכום ומה רכשתם, והסכום לחיוב יתעדכן מיד.'}</li>`;$('#tot').hidden=true}
   else{ul.innerHTML=L.map(({c,amt,label})=>{const d=pd(c.date);return `<li>
     <span class="dt">${c.kind==='rec'?'<b>↻</b>כל חודש':`<b>${d.getDate()}</b>${MON[d.getMonth()].slice(0,3)}׳`}</span>
-    <span><span class="what">${esc(c.merchant)}</span>${label?`<span class="tag">${esc(label)}</span>`:''}${n0(c)>1?`<br><span class="meta">סה״כ ${esc(money(c.amount))}</span>`:''}${c.kind==='rec'?`<br><span class="meta">${isFinite(lastIdx(c))?'אחרון ב'+MON[lastIdx(c)%12]+' '+Math.floor(lastIdx(c)/12):'ללא תאריך סיום'}</span>`:''}</span>
+    <span><span class="what">${esc(c.merchant)}</span><span class="tag ${c.kind==='rec'?'rec':'reg'}">${esc(label)}</span>${n0(c)>1?`<br><span class="meta">סה״כ ${esc(money(c.amount))}</span>`:''}${c.kind==='rec'?`<br><span class="meta">${isFinite(lastIdx(c))?'אחרון ב'+MON[lastIdx(c)%12]+' '+Math.floor(lastIdx(c)/12):'ללא תאריך סיום'}</span>`:''}</span>
     <span class="amt num${amt<0?' neg':''}">${esc(money(amt))}</span>
     <span class="ib">${c.kind==='rec'&&lastIdx(c)>view?`<button type="button" data-s="${esc(c.id)}">הפסק</button>`:''}<button type="button" data-e="${esc(c.id)}">עריכה</button><button type="button" data-d="${esc(c.id)}">מחיקה</button></span></li>`}).join('');
     $('#tot').hidden=false;$('#totv').textContent=money(tot)}
 }
 
 /* form */
-$('#n').innerHTML='<option value="1">חיוב רגיל</option><option value="rec">חיוב קבוע כל חודש</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
+$('#n').innerHTML='<option value="rec">חיוב קבוע (כל חודש)</option><option value="1" selected>תשלום 1 (חיוב רגיל)</option>'+Array.from({length:35},(_,i)=>`<option value="${i+2}">${i+2} תשלומים</option>`).join('');
 const isRec=()=>$('#n').value==='rec';
 function preview(){
   $('#ewrap').hidden=!isRec();
