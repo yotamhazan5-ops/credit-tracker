@@ -276,7 +276,11 @@ $('#bload').addEventListener('click',()=>{
   for(const c of arr){if(c&&c.id&&c.date&&isFinite(c.amount)&&c.merchant){if(!m.has(c.id))k++;m.set(String(c.id),{...c,id:String(c.id),merchant:String(c.merchant)})}}
   charges=[...m.values()];save();$('#bin').value='';view=null;render();toast('נטענו '+k+' חיובים חדשים');
 });
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
+}
 }
 </script>
 </body>
