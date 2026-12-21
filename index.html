@@ -68,9 +68,12 @@ input::-webkit-datetime-edit{padding:0}
 form{display:grid;gap:12px;margin-top:14px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
 .row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:-2px}
-.sug button{min-height:40px;border-radius:999px;padding:0 14px;background:var(--soft);font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sug button:hover{border-color:var(--pink)}
+.cw{position:relative}
+.sug{position:absolute;top:calc(100% + 4px);right:0;left:0;z-index:15;display:flex;flex-direction:column;max-height:264px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #0005}
+.sug button{flex:none;min-height:44px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:right;padding:0 14px;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug button:last-child{border-bottom:0}
+.sug button:hover,.sug button:focus-visible{background:var(--soft)}
+.sug .cnt{color:var(--mute);font-size:13px;margin-inline-start:8px}
 .prev{font-size:15px;color:var(--mute);margin:0;min-height:1.5em}
 .prev b{color:var(--pink)}
 .acts{display:flex;gap:8px}
@@ -128,9 +131,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <form id="f" autocomplete="off">
         <div class="row">
           <label>סכום (₪)<input id="amount" type="number" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
-          <label>מה רכשתי<input id="what" required placeholder="למשל: קניות בסופר" autocomplete="off" autocorrect="off"></label>
+          <div class="cw"><label>מה רכשתי<input id="what" required placeholder="למשל: קניות בסופר" autocomplete="off" autocorrect="off" role="combobox" aria-expanded="false" aria-controls="sug"></label>
+          <div id="sug" class="sug" role="listbox" hidden aria-label="רכישות קודמות"></div></div>
         </div>
-        <div id="sug" class="sug" hidden aria-label="הצעות מרכישות קודמות"></div>
         <div class="row3">
           <label>סוג חיוב<select id="n"></select></label>
           <label>תאריך<span class="dw"><input id="date" type="date" required><span class="fake" id="dshow" aria-hidden="true"></span></span></label>
@@ -240,15 +243,19 @@ function allNames(){const m={};for(const c of charges){const w=String(c.merchant
 function suggest(){
   const box=$('#sug'),q=$('#what').value.trim().toLowerCase(),m=allNames();
   if(document.activeElement!==$('#what')){box.hidden=true;return}
-  const list=Object.entries(m).filter(([w])=>w.toLowerCase()!==q&&(!q||w.toLowerCase().includes(q)))
-    .sort((a,b)=>(q?(b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q)):0)||b[1].n-a[1].n||b[1].t-a[1].t).slice(0,6).map(x=>x[0]);
-  box.hidden=!list.length;
-  box.innerHTML=list.map(w=>`<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join('');
+  const list=Object.entries(m).filter(([w])=>!q||w.toLowerCase().startsWith(q))
+    .sort((a,b)=>b[1].n-a[1].n||b[1].t-a[1].t||a[0].localeCompare(b[0],'he'));
+  const show=list.length&&!(list.length===1&&list[0][0].toLowerCase()===q);
+  box.hidden=!show;$('#what').setAttribute('aria-expanded',show?'true':'false');
+  box.innerHTML=list.map(([w,v])=>`<button type="button" role="option" data-w="${esc(w)}">${esc(w)}${v.n>1?`<span class="cnt">${v.n} פעמים</span>`:''}</button>`).join('');
+  box.scrollTop=0;
 }
 $('#what').addEventListener('input',suggest);$('#what').addEventListener('focus',suggest);
+$('#what').addEventListener('focus',()=>setTimeout(()=>{const r=$('#what').getBoundingClientRect();if(r.top>140)scrollBy({top:r.top-110,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},250));
 $('#what').addEventListener('blur',()=>setTimeout(suggest,150));
+$('#what').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sug').hidden=true}});
 $('#sug').addEventListener('pointerdown',e=>{if(e.target.closest('[data-w]'))e.preventDefault()});
-$('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;$('#what').value=b.dataset.w;$('#sug').hidden=true;
+$('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;$('#what').value=b.dataset.w;$('#sug').hidden=true;$('#what').setAttribute('aria-expanded','false');
   if(!$('#amount').value)$('#amount').focus();else $('#what').blur()});
 function showDates(){
   const d=$('#date').value,e=$('#end').value;
